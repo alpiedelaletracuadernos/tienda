@@ -5,10 +5,19 @@
 // que no estén en ninguna se ven igual en "Todo". El `id` es el que va en la
 // URL (`/catalogo?cat=agendas`).
 import type { Product } from '@/types/product';
+import { catalog } from '@/data/products';
+import { isEligibleForChristmas } from '@/config/christmas';
 
 export type Collection = { id: string; label: string; slugs: string[] };
 
+/** Navidad: todas las agendas con pack de regalo (sólo mientras dura la promo). */
+const christmasCollection: Collection[] = (() => {
+  const slugs = catalog.filter((p) => isEligibleForChristmas({ product: p })).map((p) => p.slug);
+  return slugs.length ? [{ id: 'navidad', label: 'Navidad', slugs }] : [];
+})();
+
 export const COLLECTIONS: Collection[] = [
+  ...christmasCollection,
   {
     id: 'agendas',
     label: 'Agendas 2027',

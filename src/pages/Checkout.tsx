@@ -21,6 +21,7 @@ import { cuentaDniEnabled } from '@/components/promos/CuentaDniHint';
 import { calculateCartPricing } from '@/lib/pricing/calc-cart-pricing';
 import { cyberWeek } from '@/config/cyberweek';
 import { CyberGiftLine } from '@/components/cyber/CyberCartNudge';
+import { ChristmasLineExtras } from '@/components/christmas/ChristmasCart';
 import { getCartLineKey } from '@/lib/cart-key';
 import { interiorLabel } from '@/data/interiors';
 
@@ -238,6 +239,7 @@ const Checkout = () => {
 
                     const lineFinal = line?.total ?? listLineSubtotal;
                     const hasAnyPromo =
+                      (line?.christmasDiscount ?? 0) > 0 ||
                       (line?.cyberDiscount ?? 0) > 0 ||
                       (line?.discount ?? 0) > 0 ||
                       (line?.freeUnits ?? 0) > 0 ||
@@ -301,11 +303,20 @@ const Checkout = () => {
                             )}
                           </div>
                         </div>
-                        <CyberGiftLine
-                          giftQty={line?.giftQty ?? 0}
-                          model={it.selectedModel}
-                          className="mt-2 border-t pt-2"
-                        />
+                        {pricing.christmas && it.selectedGiftPack ? (
+                          <ChristmasLineExtras
+                            productId={it.product.id}
+                            qty={it.quantity}
+                            pack={it.selectedGiftPack}
+                            className="mt-2 border-t pt-2"
+                          />
+                        ) : (
+                          <CyberGiftLine
+                            giftQty={line?.giftQty ?? 0}
+                            model={it.selectedModel}
+                            className="mt-2 border-t pt-2"
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -350,6 +361,25 @@ const Checkout = () => {
                     <div className="flex items-center justify-between font-medium">
                       <span>{pricing.cyberPercent.label}</span>
                       <span>-{formatARS(pricing.cyberPercent.amount)}</span>
+                    </div>
+                  )}
+
+                  {pricing.christmasPercent && pricing.christmasPercent.amount > 0 && (
+                    <div className="flex items-center justify-between font-medium">
+                      <span>{pricing.christmasPercent.label}</span>
+                      <span>-{formatARS(pricing.christmasPercent.amount)}</span>
+                    </div>
+                  )}
+
+                  {pricing.christmas && pricing.christmas.agendaQty > 0 && (
+                    <div className="flex items-center justify-between font-medium">
+                      <span>Regalos de Navidad</span>
+                        <span className="whitespace-nowrap text-muted-foreground">
+                          <span className="line-through">
+                            {formatARS(pricing.christmas.giftValue)}
+                          </span>{' '}
+                          <span className="text-xmas">de regalo</span>
+                        </span>
                     </div>
                   )}
 

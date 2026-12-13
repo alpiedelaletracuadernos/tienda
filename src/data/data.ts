@@ -2,6 +2,9 @@
 // Objeto de variables globales para la aplicación
 import type { InteriorType } from '@/types/product';
 
+/** Empaque navideño que elige el cliente: caja premium o bolsa (con % OFF). */
+export type GiftPackId = 'premium' | 'simple';
+
 export interface AppVars {
     appName: string;
     phoneNumber: string; // número de teléfono principal (formato E.164 recomendado)
@@ -90,6 +93,53 @@ export interface AppVars {
                 value: number;           // precio regular en ARS (lo que el cliente no paga)
                 excludeCategories: string[]; // categorías que no reciben regalo
             };
+        };
+        /**
+         * Navidad: cada agenda viene con regalos (anotador A5 + libreta A6 en
+         * composé) y el cliente elige el empaque: caja premium al precio de
+         * lista, o bolsa con un % OFF. El pack elegido es parte de la línea
+         * del carrito (`selectedGiftPack`), porque cambia el precio.
+         */
+        christmas: {
+            enabled: boolean;
+            name: string;            // 'Navidad APL'
+            badge: string;           // etiqueta corta (barra, cards, carrito)
+            startDate: string;       // 'YYYY-MM-DD' (desde las 00:00 hora AR)
+            /**
+             * 'YYYY-MM-DD' inclusive (hasta las 23:59 AR): último día que se
+             * toman pedidos. Antes de eso, "hasta agotar cupos".
+             */
+            endDate: string;
+            endLabel: string;        // 'el martes 22/12'
+            campaignCode: string;    // va en el mensaje de WhatsApp
+            barStorageKey: string;   // cierre de la barra superior (por sesión)
+            /** Categorías que llevan la promo (las demás no la ven). */
+            eligibleCategories: string[];
+            /**
+             * ⚠️ FLAG DE STOCK: cuando se terminen las cajas premium, pasalo a
+             * `false`. La opción "Para regalar" queda deshabilitada ("Cajas
+             * agotadas") y todo pasa a "Para mí" (bolsa + % OFF).
+             */
+            premiumBoxAvailable: boolean;
+            packs: Record<GiftPackId, {
+                label: string;       // 'Para regalar'
+                emoji: string;
+                percentage: number;  // descuento sobre el precio de la agenda
+                packaging: string;   // 'Caja premium navideña'
+                note: string;        // una línea debajo del precio
+                image: string;
+            }>;
+            /** Regalos por agenda (informativos: no cambian el total). */
+            giftItems: Array<{
+                name: string;        // 'Anotador A5'
+                value: number;       // precio regular en ARS
+                /** Productos (slug) que no llevan este regalo. */
+                skipForSlugs?: string[];
+                /** Foto del regalo solo (miniatura de la card cuando es el único). */
+                image: string;
+            }>;
+            /** Foto de todos los regalos juntos (miniatura de la card). */
+            giftsImage: string;
         };
         /** Preventa del producto principal de la temporada (Kit Mi Año 2027). */
         presale: {
@@ -187,6 +237,44 @@ export const vars: AppVars = {
                 value: 5000,
                 excludeCategories: ['libretas'],
             },
+        },
+        christmas: {
+            enabled: true,
+            name: 'Navidad APL',
+            badge: 'NAVIDAD',
+            startDate: '2026-12-13',
+            // Hasta agotar stock; el 22/12 se dejan de tomar pedidos y la
+            // promo se apaga sola (el 23/12 la web vuelve a la normalidad).
+            endDate: '2026-12-22',
+            endLabel: 'el martes 22/12',
+            campaignCode: 'NAV26',
+            barStorageKey: 'nav26_bar_dismissed',
+            eligibleCategories: ['agendas', 'agendas docentes'],
+            // ⚠️ Pasar a false cuando se terminen las cajas premium.
+            premiumBoxAvailable: true,
+            packs: {
+                premium: {
+                    label: 'Para regalar',
+                    emoji: '🎁',
+                    percentage: 0,
+                    packaging: 'Caja premium navideña',
+                    note: 'En caja premium, lista para el arbolito',
+                    image: 'assets/navidad/caja-premium.webp',
+                },
+                simple: {
+                    label: 'Para mí',
+                    emoji: '🛍️',
+                    percentage: 10,
+                    packaging: 'Bolsa con tarjeta De/Para',
+                    note: 'Mismos regalos, en bolsa con tarjeta De/Para',
+                    image: 'assets/navidad/bolsa.webp',
+                },
+            },
+            giftItems: [
+                { name: 'Anotador A5', value: 8200, image: 'assets/navidad/trio.webp' },
+                { name: 'Libreta A6', value: 5000, image: 'assets/productos/libretas-a6_0001_thumb.webp' },
+            ],
+            giftsImage: 'assets/navidad/trio.webp',
         },
         presale: {
             enabled: true,

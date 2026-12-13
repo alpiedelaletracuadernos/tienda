@@ -16,7 +16,8 @@ import type { CartItem } from '@/types/cart';
  * diseños de tapa) e `isCustom` (si el ítem viene del modo
  * "Personalizar") porque todos afectan qué producto exacto se
  * fabrica y/o su precio, y por lo tanto deben distinguir una línea
- * de otra.
+ * de otra. `selectedGiftPack` (Navidad: caja premium o bolsa con % OFF)
+ * también cambia el precio.
  */
 export function getCartLineKey(
   item: Pick<
@@ -29,6 +30,7 @@ export function getCartLineKey(
     | 'selectedModel'
     | 'selectedColor'
     | 'isCustom'
+    | 'selectedGiftPack'
   >
 ): string {
   return [
@@ -40,5 +42,6 @@ export function getCartLineKey(
     item.selectedModel ?? '',
     item.selectedColor ?? '',
     item.isCustom ? 'custom' : '',
+    item.selectedGiftPack ?? '',
   ].join('|');
 }

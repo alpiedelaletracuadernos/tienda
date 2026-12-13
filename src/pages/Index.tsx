@@ -16,6 +16,8 @@ import { CraftBlock } from '@/components/presale/CraftBlock';
 import { isPresaleActive } from '@/config/presale';
 import { isCyberWeekActive } from '@/config/cyberweek';
 import { CyberHero } from '@/components/cyber/CyberHero';
+import { isChristmasActive } from '@/config/christmas';
+import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import Promo2x1Modal from '@/components/promos/Promo2x1';
 import HotSaleBanner from '@/components/promos/HotSaleBanner';
 import HotSaleModal from '@/components/promos/HotSaleModal';
@@ -34,6 +36,8 @@ const Index = () => {
   const presaleOn = isPresaleActive();
   // Cyber Week (2 al 7/11): portada propia; el 8/11 vuelve sola la habitual.
   const cyberOn = isCyberWeekActive();
+  // Navidad (desde el 13/12, hasta agotar stock): portada y sección propias.
+  const xmasOn = isChristmasActive();
 
   // Links a secciones desde otras páginas (pie de página): /?s=como-pedir.
   // Con HashRouter no se pueden usar anclas (#seccion) en la URL.
@@ -103,7 +107,15 @@ const Index = () => {
 
       <Header />
       <main>
-        {cyberOn ? <CyberHero /> : presaleOn ? <PresaleHero /> : <Hero />}
+        {xmasOn ? (
+          <ChristmasHero />
+        ) : cyberOn ? (
+          <CyberHero />
+        ) : presaleOn ? (
+          <PresaleHero />
+        ) : (
+          <Hero />
+        )}
         <MobileUSPs />
         {presaleOn && <PresaleValueBlock />}
         <FeaturedProducts />

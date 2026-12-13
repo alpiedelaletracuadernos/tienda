@@ -30,6 +30,14 @@ import { PromoBar } from '@/components/promos/PromoBar';
 import { KitPriceBox } from '@/components/presale/KitPriceBox';
 import { CuentaDniHint } from '@/components/promos/CuentaDniHint';
 import { CyberPdpNote } from '@/components/cyber/CyberPdpNote';
+import { GiftPackSelector } from '@/components/christmas/GiftPackSelector';
+import {
+  christmas,
+  defaultGiftPack,
+  giftListFor,
+  isEligibleForChristmas,
+  type GiftPackId,
+} from '@/config/christmas';
 import { isCyberWeekActive } from '@/config/cyberweek';
 import { KitValueBreakdown } from '@/components/presale/KitValueBreakdown';
 import { KitFaq } from '@/components/presale/KitFaq';
@@ -157,8 +165,13 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
   const isKit = !!product.kitItems?.length;
   const showPersonalization = product.personalizable !== false;
 
+  // Navidad: las agendas arrancan con "¿Es para regalar o para vos?".
+  const xmasEligible = isEligibleForChristmas({ product });
+  const [giftPack, setGiftPack] = useState<GiftPackId>(defaultGiftPack);
+
   // Numeración corrida: los pasos que no se muestran no dejan un hueco.
   let stepCounter = 0;
+  const giftPackStepNumber = xmasEligible ? ++stepCounter : 0;
   const versionStepNumber = isKit ? ++stepCounter : 0;
   const designStepNumber = showDesignStep ? ++stepCounter : 0;
   const configStepNumber = !isKit && (hasRealChoices || usesInteriorPicker) ? ++stepCounter : 0;
@@ -286,8 +299,15 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
   const hotSaleActive = isHotSaleActive();
 
   const pricing = useMemo(
-    () => calculateProductPricing({ product, interior: selectedInterior, quantity, isCustom }),
-    [product, selectedInterior, quantity, isCustom]
+    () =>
+      calculateProductPricing({
+        product,
+        interior: selectedInterior,
+        quantity,
+        isCustom,
+        giftPack: xmasEligible ? giftPack : undefined,
+      }),
+    [product, selectedInterior, quantity, isCustom, xmasEligible, giftPack]
   );
   const kit = useMemo(() => kitPricingFor(product, selectedInterior), [product, selectedInterior]);
 
@@ -321,10 +341,14 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
       selectedColor: usesColors ? selectedColor?.name : undefined,
       // B4: distingue la personalización del estándar aunque el texto quede vacío.
       isCustom,
+      selectedGiftPack: xmasEligible ? giftPack : undefined,
     });
 
+    const pack = christmas.packs[giftPack];
     toast.success('¡Producto agregado al carrito!', {
-      description: `${product.name} ${personalization ? `- "${personalization}"` : ''}`,
+      description: xmasEligible
+        ? `${product.name} · ${pack.label}, con ${giftListFor(product.id)} de regalo`
+        : `${product.name} ${personalization ? `- "${personalization}"` : ''}`,
     });
   };
 
@@ -357,6 +381,7 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
   // "48" solo no dice nada al cliente; con diseño se antepone "Diseño".
   // Con colores, el summary usa el nombre del color en su lugar.
   const stickySummary = [
+    xmasEligible ? christmas.packs[giftPack].label : null,
     (isKit || usesInteriorPicker) && selectedInterior ? interiorLabel(selectedInterior) : null,
     usesColors ? selectedColor?.name : usesModels ? `Diseño ${selectedModelLabel}` : null,
     isKit ? null : selectedSize,
@@ -452,9 +477,12 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
                         <span className="text-sm text-muted-foreground">por unidad</span>
                       </div>
 
-                      {pricing.discounts.length > 0 && (
+                      {/* Navidad: el % del pack ya se ve en el selector (paso 1). */}
+                      {pricing.discounts.some((d) => !d.label.startsWith(christmas.packs.simple.label)) && (
                         <div className="flex flex-wrap gap-1.5">
-                          {pricing.discounts.map((d) => (
+                          {pricing.discounts
+                            .filter((d) => !d.label.startsWith(christmas.packs.simple.label))
+                            .map((d) => (
                             <Badge
                               key={d.label}
                               className="bg-accent text-accent-foreground font-semibold"
@@ -489,6 +517,23 @@ const ProductDetailContent = ({ product }: { product: Product }) => {
 
               {/* Kit: qué incluye, con el valor de cada pieza */}
               {kit && <KitValueBreakdown kit={kit} />}
+
+              {/* ——— Navidad · Paso ①: caja premium o bolsa con % OFF ——— */}
+              {xmasEligible && (
+                <StepSection
+                  step={giftPackStepNumber}
+                  title="¿Es para regalar o para vos?"
+                  hint="Las dos opciones traen anotador y libreta a juego de regalo."
+                >
+                  <GiftPackSelector
+                    productId={product.id}
+                    listUnit={pricing.listUnit}
+                    value={giftPack}
+                    onChange={setGiftPack}
+                    modelLabel={usesModels ? selectedModelLabel : undefined}
+                  />
+                </StepSection>
+              )}
 
               {/* ——— Kit · Paso ①: Elegí tu agenda (define el precio) ——— */}
               {isKit && (

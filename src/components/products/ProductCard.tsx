@@ -20,6 +20,14 @@ import { isVideo, responsiveSrcSet, stillOf } from '@/lib/media';
 import { CuentaDniHint } from '@/components/promos/CuentaDniHint';
 import { Gift } from 'lucide-react';
 import { cyberWeek } from '@/config/cyberweek';
+import {
+  christmas,
+  giftChipFor,
+  giftListFor,
+  giftThumbFor,
+  isEligibleForChristmas,
+  priceWithPack,
+} from '@/config/christmas';
 
 interface ProductCardProps {
   product: Product;
@@ -52,6 +60,10 @@ export const ProductCard = ({ product, featured = false }: ProductCardProps) => 
   const hoverImage =
     !featured && product.images[1] && !isVideo(product.images[1]) ? product.images[1] : null;
 
+  // Navidad: las agendas llevan anotador + libreta de regalo y se pueden
+  // llevar sin caja con % OFF. Manda sobre los demás badges.
+  const xmasEligible =
+    purchasable && isEligibleForChristmas({ product: { category: product.category, id: product.id } });
   // Cyber Week: el badge propio manda sobre los demás.
   const cyberEligible = pricing.discounts.some((d) => d.label.startsWith(cyberWeek.name));
   // El badge Hot Sale se resalta aunque haya otras promos acumuladas.
@@ -115,9 +127,19 @@ export const ProductCard = ({ product, featured = false }: ProductCardProps) => 
             )}
           />
         )}
+        {/* Navidad: el regalo a la vista (foto real), quieto y en una esquina. */}
+        {xmasEligible && (
+          <img
+            src={giftThumbFor(product.id)}
+            alt={`De regalo: ${giftListFor(product.id)}`}
+            loading="lazy"
+            decoding="async"
+            className="absolute bottom-2 right-2 h-12 w-12 rounded-lg border-2 border-white object-cover shadow-md sm:h-14 sm:w-14"
+          />
+        )}
         {!purchasable ? (
           <Badge className="bg-foreground text-background">{availabilityLabel(product)}</Badge>
-        ) : cyberEligible ? (
+        ) : xmasEligible ? null : cyberEligible ? (
           <Badge className="bg-black text-white">
             {cyberWeek.badge} -{cyberWeek.percentage}%
           </Badge>
@@ -199,6 +221,17 @@ export const ProductCard = ({ product, featured = false }: ProductCardProps) => 
           {purchasable && pricing.hasDiscount && cyberEligible && pricing.listUnit > pricing.finalUnit && (
             <p className="text-xs font-semibold text-success-foreground">
               Ahorrás {formatARS(pricing.listUnit - pricing.finalUnit)}
+            </p>
+          )}
+          {xmasEligible && christmas.premiumBoxAvailable && (
+            <p className="text-xs text-muted-foreground">
+              o {formatARS(priceWithPack(pricing.listUnit, 'simple'))} sin caja
+            </p>
+          )}
+          {xmasEligible && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-xmas">
+              <Gift className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              Con {giftChipFor(product.id)}
             </p>
           )}
           {giftEligible && (
