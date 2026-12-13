@@ -1,6 +1,7 @@
 // src/lib/pricing/calc-product-pricing.ts
 import type { InteriorType, Product } from '@/types/product';
 import type { CartItem } from '@/types/cart';
+import type { GiftPackId } from '@/data/data';
 import { calculateCartPricing } from './calc-cart-pricing';
 import { personalizationSurchargeFor } from './personalization';
 import { listPriceFor } from './kit';
@@ -36,6 +37,8 @@ export function calculateProductPricing(args: {
   interior?: InteriorType;
   quantity?: number; // default 1
   isCustom?: boolean; // suma el recargo de personalización
+  /** Navidad: empaque elegido (la bolsa lleva % OFF). Sin pack = el default. */
+  giftPack?: GiftPackId;
 }): {
   listUnit: number;
   finalUnit: number;
@@ -44,7 +47,7 @@ export function calculateProductPricing(args: {
   discounts: { label: string; amount: number }[];
   hasDiscount: boolean;
 } {
-  const { product, interior, quantity = 1, isCustom = false } = args;
+  const { product, interior, quantity = 1, isCustom = false, giftPack } = args;
   const qty = Math.max(1, quantity);
 
   const base = listPriceFor(product, interior);
@@ -66,6 +69,7 @@ export function calculateProductPricing(args: {
     // por `isCustom`, así que este ítem hipotético es idéntico al real a los
     // ojos del motor y ambos no pueden dar precios distintos.
     isCustom,
+    selectedGiftPack: giftPack,
   };
 
   const pricing = calculateCartPricing([hypotheticalItem]);
@@ -80,6 +84,7 @@ export function calculateProductPricing(args: {
     pricing.hotSale,
     pricing.cyber3x2,
     pricing.cyberPercent,
+    pricing.christmasPercent,
   ].filter(
     (d): d is { label: string; amount: number } => !!d && d.amount > 0
   );

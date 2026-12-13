@@ -9,6 +9,15 @@ import {
   isEligibleForCyberGift,
 } from '@/config/promotions';
 import { isCyberWeekActive } from '@/config/cyberweek';
+import {
+  christmas,
+  giftItemsFor,
+  isChristmasActive,
+  isEligibleForChristmas,
+  packInfo,
+  resolveGiftPack,
+  type GiftPackId,
+} from '@/config/christmas';
 import vars from '@/data/data';
 import { getCartLineKey } from '@/lib/cart-key';
 
@@ -34,6 +43,7 @@ export function calculateCartPricing(items: CartItem[]) {
       hotSaleDiscount: number; // descuento por Hot Sale
       cyberDiscount: number; // descuento por el % de la Cyber Week
       giftQty: number; // libretas de regalo que acompañan a la línea
+      christmasDiscount: number; // % del pack navideño ("Para mí")
     }
   > = {};
 
@@ -49,6 +59,7 @@ export function calculateCartPricing(items: CartItem[]) {
       hotSaleDiscount: 0,
       cyberDiscount: 0,
       giftQty: 0,
+      christmasDiscount: 0,
     };
   }
 
@@ -237,6 +248,56 @@ export function calculateCartPricing(items: CartItem[]) {
     }
   }
 
+  // =====================
+  // 5) NAVIDAD (si activa): cada agenda lleva su pack. "Para regalar" (caja
+  //    premium) va a precio de lista; "Para mí" (bolsa) lleva el % del pack.
+  //    Los regalos (anotador + libreta) y el empaque son informativos: no
+  //    tocan el total.
+  // =====================
+  const xmasOn = isChristmasActive();
+  let christmasPercentTotal = 0;
+  const christmasLines: Array<{
+    key: string;
+    forProduct: string;
+    model?: string;
+    qty: number;
+    pack: GiftPackId;
+    packaging: string;
+    items: string[];
+    giftValue: number; // valor regular de los regalos de la línea
+  }> = [];
+  const packQty: Record<GiftPackId, number> = { premium: 0, simple: 0 };
+
+  if (xmasOn) {
+    for (const it of items) {
+      const qty = it.quantity ?? 0;
+      if (qty <= 0 || !isEligibleForChristmas(it)) continue;
+      const key = getCartLineKey(it);
+      const pack = resolveGiftPack(it.selectedGiftPack);
+      const info = packInfo(pack);
+      const d = Math.round(lines[key].total * (info.percentage / 100));
+      if (d > 0) {
+        christmasPercentTotal += d;
+        lines[key].christmasDiscount += d;
+        lines[key].discount += d;
+        lines[key].total = Math.max(0, lines[key].listSubtotal - lines[key].discount);
+      }
+      const gifts = giftItemsFor(it.product.id);
+      lines[key].giftQty += qty;
+      packQty[pack] += qty;
+      christmasLines.push({
+        key,
+        forProduct: it.product.name,
+        model: it.selectedModel,
+        qty,
+        pack,
+        packaging: info.packaging,
+        items: gifts.map((g) => g.name),
+        giftValue: gifts.reduce((a, g) => a + g.value, 0) * qty,
+      });
+    }
+  }
+
   const total = Math.max(
     0,
     subtotalList -
@@ -244,7 +305,8 @@ export function calculateCartPricing(items: CartItem[]) {
       percentDiscountTotal -
       hotSaleDiscountTotal -
       cyber3x2Discount -
-      cyberPercentTotal
+      cyberPercentTotal -
+      christmasPercentTotal
   );
 
   return {
@@ -271,6 +333,22 @@ export function calculateCartPricing(items: CartItem[]) {
       cyberOn && cw.threeForTwo ? { label: `3x2 ${cw.name}`, amount: cyber3x2Discount } : null,
     cyberPercent: cyberOn
       ? { label: `${cw.name} ${cw.percentage}% OFF`, amount: cyberPercentTotal }
+      : null,
+    christmasPercent: xmasOn
+      ? {
+          label: `${christmas.packs.simple.label} (${christmas.packs.simple.percentage}% off)`,
+          amount: christmasPercentTotal,
+        }
+      : null,
+    /** Navidad: regalos y empaque por línea (no cambian el total). */
+    christmas: xmasOn
+      ? {
+          lines: christmasLines,
+          agendaQty: packQty.premium + packQty.simple,
+          packQty,
+          giftValue: christmasLines.reduce((a, l) => a + l.giftValue, 0),
+          savings: christmasPercentTotal,
+        }
       : null,
     /** Datos para el aviso "sumá 1 más y te llevás 3x2" del carrito. */
     cyber: cyberOn

@@ -8,6 +8,7 @@ import { catalog } from '@/data/products';
 import { isPresaleProduct, presale } from '@/config/presale';
 import { personalizationSurchargeForId } from '@/lib/pricing/personalization';
 import { calculateCartPricing } from '@/lib/pricing/calc-cart-pricing';
+import { christmas, giftNamesFor, isChristmasActive, packInfo } from '@/config/christmas';
 
 export type PersonalizationStyleId = 'nombre' | 'frase' | 'foto' | 'trama' | 'logo';
 
@@ -178,6 +179,10 @@ export function buildCheckoutMessage(cartItems: CartItem[], buyer: BuyerInfo): s
       lines.push(`Preventa ${presale.name} [${presale.campaignCode}]`);
       lines.push('');
     }
+    if (isChristmasActive() && cartItems.some((it) => it.selectedGiftPack)) {
+      lines.push(`🎄 Promo ${christmas.name.replace(/ APL$/, '')} [${christmas.campaignCode}]`);
+      lines.push('');
+    }
     lines.push('*Detalle del pedido:*');
     lines.push('');
     cartItems.forEach((it, idx) => {
@@ -204,6 +209,15 @@ export function buildCheckoutMessage(cartItems: CartItem[], buyer: BuyerInfo): s
             : '   Personalización de tapa: sí'
         );
       }
+      if (isChristmasActive() && it.selectedGiftPack) {
+        const pack = packInfo(it.selectedGiftPack);
+        lines.push(
+          `   ${pack.emoji} *${pack.label}*: ${pack.packaging}${pack.percentage > 0 ? ` (-${pack.percentage}%)` : ''}`
+        );
+        lines.push(
+          `   🎁 Regalo: ${qty > 1 ? `${qty}x ` : ''}${giftNamesFor(it.product.id)} en composé${giftModelText(it.selectedModel) ? ` — combinado con${giftModelText(it.selectedModel)}` : ''}`
+        );
+      }
       lines.push(`   Unitario: ${formatARS(unit)}  |  Subtotal: ${formatARS(subtotal)}`);
       lines.push('');
     });
@@ -224,6 +238,12 @@ export function buildCheckoutMessage(cartItems: CartItem[], buyer: BuyerInfo): s
     }
     if (pricing.cyberPercent && pricing.cyberPercent.amount > 0) {
       lines.push(`*${pricing.cyberPercent.label}:* -${formatARS(pricing.cyberPercent.amount)}`);
+    }
+    if (pricing.christmasPercent && pricing.christmasPercent.amount > 0) {
+      lines.push(`*${pricing.christmasPercent.label}:* -${formatARS(pricing.christmasPercent.amount)}`);
+    }
+    if (pricing.christmas && pricing.christmas.agendaQty > 0) {
+      lines.push(`🎁 *Regalos de Navidad:* ${formatARS(pricing.christmas.giftValue)} (sin cargo)`);
     }
     if (pricing.cyber && pricing.cyber.giftQty > 0) {
       const cw = vars.promotions.cyberWeek;

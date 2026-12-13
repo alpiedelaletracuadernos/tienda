@@ -45,6 +45,13 @@ export default {
           DEFAULT: "hsl(var(--promo))",
           foreground: "hsl(var(--promo-foreground))",
         },
+        // Navidad: rojo del moño de la caja premium; verde de los stickers.
+        xmas: {
+          DEFAULT: "hsl(var(--xmas))",
+          foreground: "hsl(var(--xmas-foreground))",
+          soft: "hsl(var(--xmas-soft))",
+          green: "hsl(var(--xmas-green))",
+        },
         announcement: {
           DEFAULT: "hsl(var(--announcement))",
           foreground: "hsl(var(--announcement-foreground))",
@@ -94,6 +101,11 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        // Navidad: los adornos colgantes se mecen apenas, desde el hilo.
+        sway: {
+          "0%, 100%": { transform: "rotate(-2.5deg)" },
+          "50%": { transform: "rotate(2.5deg)" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -112,6 +124,7 @@ export default {
         },
       },
       animation: {
+        sway: "sway 6s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

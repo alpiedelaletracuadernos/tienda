@@ -28,6 +28,7 @@ const PageFallback = () => (
 import ScrollToTop from "./components/ScrollToTop";
 import { PresaleTopBar } from "./components/presale/PresaleTopBar";
 import { CyberTopBar } from "./components/cyber/CyberTopBar";
+import { ChristmasTopBar } from "./components/christmas/ChristmasTopBar";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ const App = () => (
       <HashRouter>
         {/* Se monta una sola vez y escucha los cambios de pathname */}
         <ScrollToTop />
+        <ChristmasTopBar />
         <CyberTopBar />
         <PresaleTopBar />
         <Suspense fallback={<PageFallback />}>

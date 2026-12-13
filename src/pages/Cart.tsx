@@ -17,10 +17,11 @@ import { personalizationSurchargeForId } from '@/lib/pricing/personalization';
 import { cyberWeek } from '@/config/cyberweek';
 import { getCartLineKey } from '@/lib/cart-key';
 import { CyberCartNudge, CyberGiftLine } from '@/components/cyber/CyberCartNudge';
+import { ChristmasCartNudge, ChristmasLineExtras } from '@/components/christmas/ChristmasCart';
 import { CuentaDniHint, cuentaDniEnabled } from '@/components/promos/CuentaDniHint';
 
 export default function Cart() {
-  const { items, removeItem, updateQuantity, clearCart } = useCart();
+  const { items, removeItem, updateQuantity, clearCart, setGiftPack } = useCart();
 
   const pricing = useMemo(() => calculateCartPricing(items), [items]);
 
@@ -62,6 +63,7 @@ export default function Cart() {
         <div className="container px-4">
           <h1 className="text-4xl font-bold mb-8">Tu Carrito</h1>
 
+          {pricing.christmas && <ChristmasCartNudge xmas={pricing.christmas} className="mb-6" />}
           {pricing.cyber && <CyberCartNudge cyber={pricing.cyber} hasItems={items.length > 0} className="mb-6" />}
 
           <div className="grid lg:grid-cols-3 gap-8">
@@ -82,6 +84,7 @@ export default function Cart() {
                   lineFinal === 0 && listLineSubtotal > 0 ? '¡Gratis!' : formatARS(lineFinal);
 
                 const hasAnyPromo =
+                  (line?.christmasDiscount ?? 0) > 0 ||
                   (line?.cyberDiscount ?? 0) > 0 ||
                   (line?.discount ?? 0) > 0 ||
                   (line?.freeUnits ?? 0) > 0 ||
@@ -198,7 +201,17 @@ export default function Cart() {
                               )}
                             </div>
                           </div>
-                          <CyberGiftLine giftQty={line?.giftQty ?? 0} model={item.selectedModel} />
+                          {pricing.christmas && item.selectedGiftPack ? (
+                            <ChristmasLineExtras
+                              productId={item.product.id}
+                              qty={item.quantity}
+                              pack={item.selectedGiftPack}
+                              onChangePack={(p) => setGiftPack(key, p)}
+                              className="border-t pt-2"
+                            />
+                          ) : (
+                            <CyberGiftLine giftQty={line?.giftQty ?? 0} model={item.selectedModel} />
+                          )}
                         </div>
                       </div>
                     </CardContent>
@@ -257,6 +270,25 @@ export default function Cart() {
                       <div className="flex justify-between font-medium">
                         <span>{pricing.cyberPercent.label}</span>
                         <span>-{formatARS(pricing.cyberPercent.amount)}</span>
+                      </div>
+                    )}
+
+                    {pricing.christmasPercent && pricing.christmasPercent.amount > 0 && (
+                      <div className="flex justify-between font-medium">
+                        <span>{pricing.christmasPercent.label}</span>
+                        <span>-{formatARS(pricing.christmasPercent.amount)}</span>
+                      </div>
+                    )}
+
+                    {pricing.christmas && pricing.christmas.agendaQty > 0 && (
+                      <div className="flex justify-between font-medium">
+                        <span>Regalos de Navidad</span>
+                        <span className="whitespace-nowrap text-muted-foreground">
+                          <span className="line-through">
+                            {formatARS(pricing.christmas.giftValue)}
+                          </span>{' '}
+                          <span className="text-xmas">de regalo</span>
+                        </span>
                       </div>
                     )}
 
