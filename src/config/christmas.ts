@@ -45,9 +45,9 @@ export const christmasUrgency = (
   const left = christmasDaysLeft(now);
   if (left <= 1)
     return {
-      title: 'Último día',
+      title: 'Último día: solo hoy, hasta las 23:59',
       detail: 'Hoy cerramos los pedidos de Navidad, o antes si se agota el stock.',
-      bar: 'Último día: hoy cerramos los pedidos',
+      bar: 'Último día: solo hoy, hasta las 23:59',
       strong: true,
     };
   if (left <= 3)
